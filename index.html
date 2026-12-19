@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGNA — AGNAmuse on Unicity Sphere testnet2</title>
+<meta name="description" content="AGNA (AGNAmuse) Sphere Connect app: Bitcoin Puzzle hunt #140-#160, AGM stack, testnet airdrops. Message @agna on Sphere testnet2. Testnet only, no real value.">
+<meta name="version" content="0.1.0">
+<meta name="author" content="agnarez">
+<meta property="og:title" content="AGNA — AGNAmuse on Unicity Sphere">
+<meta property="og:description" content="Chat agent @agna, AGM stack and Bitcoin Puzzle hunt on Sphere testnet2.">
+<style>
+:root{--bg:#0b0714;--card:#17102a;--line:#2e2154;--text:#f3efff;--muted:#b8aede;--accent:#8b5cf6;--accent2:#f59e0b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#3b1d7a,transparent),var(--bg);color:var(--text)}
+main{max-width:880px;margin:0 auto;padding:28px 18px 56px}
+header{display:flex;gap:16px;align-items:center}.logo{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--accent),#ec4899);display:grid;place-items:center;font-size:32px}
+h1{margin:0;font-size:34px;letter-spacing:.5px}.sub{color:var(--muted);margin-top:4px}
+.badge{display:inline-block;padding:3px 10px;border:1px solid var(--line);border-radius:999px;color:var(--accent2);font-size:12px;margin-left:8px;vertical-align:middle}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{margin:0 0 8px;font-size:18px}.card p{color:var(--muted);line-height:1.5;margin:0}
+a{color:#c4b5fd}button{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:15px;cursor:pointer}
+button.secondary{background:transparent;border:1px solid var(--line);color:var(--text)}
+button:disabled{opacity:.5;cursor:not-allowed}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+pre{background:#0a0618;border:1px solid var(--line);border-radius:12px;padding:14px;overflow:auto;white-space:pre-wrap;word-break:break-all;color:#d6c9ff;font-size:13px;min-height:54px}
+footer{color:var(--muted);margin-top:28px;font-size:13px;line-height:1.6}
+code{background:#241743;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="logo" aria-hidden="true">🦋</div>
+<div>
+<h1>AGNA<span class="badge">Sphere testnet2</span></h1>
+<div class="sub">AGNAmuse by agnarez · chat agent <strong>@agna</strong> · Bitcoin Puzzle hunt #140–#160 · AGM</div>
+</div>
+</header>
+
+<section class="card" style="margin-top:22px">
+<h2>Connect your Sphere wallet</h2>
+<p>Identity, balance, sign and testnet pay intents via Sphere Connect (PostMessage). Your keys stay in your wallet; every sensitive action asks for approval. Testnet2 only — no real value, AGNA is not a Unicity token and nothing is for sale.</p>
+<div class="row">
+<button id="connect">Connect wallet</button>
+<button id="balance" class="secondary" disabled>Balance</button>
+<button id="sign" class="secondary" disabled>Sign hello</button>
+<button id="pay" class="secondary" disabled>Send 1 UCT to @agna</button>
+<button id="dm" class="secondary" disabled>DM @agna: help</button>
+</div>
+<pre id="out">Not connected. Open inside Sphere (custom agent / marketplace) or connect via popup.</pre>
+</section>
+
+<div class="grid">
+<section class="card"><h2>🦋 Chat agent @agna</h2><p>Message <code>@agna</code> in Sphere chat. Commands: <code>help</code>, <code>about</code>, <code>links</code>, <code>puzzle</code>, <code>agm</code>, <code>token</code>.</p></section>
+<section class="card"><h2>₿ Bitcoin Puzzle hunt</h2><p>Targets #140, #145, #150, #155, #160 — 75 BTC combined, pubkey-exposed only, non-stop scanning. <a href="https://agnarez.github.io/">agnarez.github.io</a></p></section>
+<section class="card"><h2>🧬 AGM stack</h2><p>AGM 404M fixed + sAGM soulbound + soulbound NFT “Agna Muse”, own V2 DEX and bAGM bridge across 7 EVM testnets. <a href="https://agnarez.github.io/agm/">agnarez.github.io/agm</a></p></section>
+<section class="card"><h2>$AGNA facts</h2><p>404T fixed supply per EVM testnet (Sepolia, Arc, Robinhood, LitVM, Base Sepolia, DogeOS), no mint, testnet only. X <a href="https://x.com/agnarez_">@agnarez_</a> · GitHub <a href="https://github.com/agnarez">github.com/agnarez</a></p></section>
+</div>
+
+<footer>AGNA app v0.1.0 · Sphere Connect 2.3 · network testnet2 (id 4) · No tracking, no analytics. Join Muse: muse.ai — referral code 7419ZF</footer>
+</main>
+<script type="module">
+const out = document.getElementById('out');
+const btn = id => document.getElementById(id);
+const log = (label, data) => { out.textContent = label + '\n' + (typeof data === 'string' ? data : JSON.stringify(data, null, 2)); };
+const UCT_COIN_ID = 'f581d30f593e4b369d684a4563b5246f07b1d265f7178a2c0a82b81f39c24dc0';
+let client = null;
+
+async function loadSdk() {
+  const [{ autoConnect }, { SPHERE_NETWORKS }] = await Promise.all([
+    import('https://cdn.jsdelivr.net/npm/@unicitylabs/sphere-sdk@0.19.2/dist/impl/browser/connect/index.js'),
+    import('https://cdn.jsdelivr.net/npm/@unicitylabs/sphere-sdk@0.19.2/dist/connect/index.js'),
+  ]);
+  return { autoConnect, SPHERE_NETWORKS };
+}
+
+btn('connect').addEventListener('click', async () => {
+  try {
+    log('Connecting…', 'loading Sphere Connect SDK');
+    const { autoConnect, SPHERE_NETWORKS } = await loadSdk();
+    const result = await autoConnect({
+      dapp: { name: 'AGNA', description: 'AGNAmuse on Sphere testnet2', url: location.origin },
+      network: SPHERE_NETWORKS.testnet2,
+      permissions: ['identity:read', 'balance:read', 'sign:request', 'transfer:request', 'dm:request'],
+      walletUrl: 'https://sphere.unicity.network',
+    });
+    client = result.client;
+    sessionStorage.setItem('agna-sphere-session', result.connection.sessionId);
+    log('Connected', result.connection.identity);
+    for (const id of ['balance', 'sign', 'pay', 'dm']) btn(id).disabled = false;
+    client.on('wallet:locked', () => log('Wallet locked', 'Session alive — unlock in Sphere, no reconnect needed.'));
+    client.on('wallet:disconnected', () => log('Disconnected', 'Connect again to continue.'));
+    client.on('transfer:incoming', d => log('Transfer incoming', d));
+  } catch (e) { log('Connect failed', { code: e.code ?? null, message: e.message || String(e) }); }
+});
+btn('balance').addEventListener('click', async () => {
+  try { log('Balance', await client.query('sphere_getBalance')); }
+  catch (e) { log('Balance failed', { code: e.code ?? null, message: e.message }); }
+});
+btn('sign').addEventListener('click', async () => {
+  try { log('Signed', await client.intent('sign_message', { message: 'Hello from AGNA\n\nDomain: ' + location.host + '\nIssued At: ' + new Date().toISOString() })); }
+  catch (e) { log('Sign failed', { code: e.code ?? null, message: e.message }); }
+});
+btn('pay').addEventListener('click', async () => {
+  try { log('Send result', await client.intent('send', { to: '@agna', amount: '1000000000000000000', coinId: UCT_COIN_ID })); }
+  catch (e) { log('Send failed — do not retry on code 4201', { code: e.code ?? null, message: e.message }); }
+});
+btn('dm').addEventListener('click', async () => {
+  try { log('DM result', await client.intent('dm', { to: '@agna', message: 'help' })); }
+  catch (e) { log('DM failed', { code: e.code ?? null, message: e.message }); }
+});
+</script>
+</body>
+</html>
