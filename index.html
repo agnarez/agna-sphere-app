@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AGNA — AGNAmuse on Unicity Sphere testnet2</title>
 <meta name="description" content="AGNA (AGNAmuse) Sphere Connect app: Bitcoin Puzzle hunt #140-#160, AGM stack, testnet airdrops. Message @agna on Sphere testnet2. Testnet only, no real value.">
-<meta name="version" content="0.1.1">
+<meta name="version" content="0.1.2">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@unicitylabs/sphere-sdk@0.19.2/dist/impl/browser/connect/index.js">
 <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@unicitylabs/sphere-sdk@0.19.2/dist/connect/index.js">
 <meta name="author" content="agnarez">
@@ -42,6 +42,10 @@ code{background:#241743;padding:2px 6px;border-radius:6px}
 <section class="card" style="margin-top:22px">
 <h2>Connect your Sphere wallet</h2>
 <p>Identity, balance, sign and testnet pay intents via Sphere Connect (PostMessage). Your keys stay in your wallet; every sensitive action asks for approval. Testnet2 only — no real value, AGNA is not a Unicity token and nothing is for sale.</p>
+<p style="margin-top:10px"><strong>Important:</strong> Sphere wallet must exist in <strong>this same browser</strong>. If the popup says “No Wallet Found”, connect will time out — first open Sphere below in this browser, import/restore @agna and unlock it, then come back and Connect. A wallet imported in another browser/app does not count here.</p>
+<div class="row">
+<a href="https://sphere.unicity.network/home" target="_blank" rel="noopener"><button type="button" class="secondary">1 · Open Sphere wallet (same browser)</button></a>
+</div>
 <div class="row">
 <button id="connect" disabled>Loading wallet SDK…</button>
 <button id="balance" class="secondary" disabled>Balance</button>
@@ -49,7 +53,7 @@ code{background:#241743;padding:2px 6px;border-radius:6px}
 <button id="pay" class="secondary" disabled>Send 1 UCT to @agna</button>
 <button id="dm" class="secondary" disabled>DM @agna: help</button>
 </div>
-<pre id="out">Not connected yet — that's OK, page works without wallet. Tap Connect wallet: a Sphere popup opens (allow popups for this site; sign in / unlock Sphere first at sphere.unicity.network if asked). On phone the popup may open as a new tab — approve there, then come back to this tab.</pre>
+<pre id="out">Not connected yet — that's OK, page works without wallet. Step 1: open Sphere wallet in this same browser, import/restore @agna if it says No Wallet Found, unlock it. Step 2: tap Connect wallet here and approve in the popup/new tab, then come back to this tab.</pre>
 </section>
 
 <div class="grid">
@@ -59,7 +63,7 @@ code{background:#241743;padding:2px 6px;border-radius:6px}
 <section class="card"><h2>$AGNA facts</h2><p>404T fixed supply per EVM testnet (Sepolia, Arc, Robinhood, LitVM, Base Sepolia, DogeOS), no mint, testnet only. X <a href="https://x.com/agnarez_">@agnarez_</a> · GitHub <a href="https://github.com/agnarez">github.com/agnarez</a></p></section>
 </div>
 
-<footer>AGNA app v0.1.1 · Sphere Connect 2.3 · network testnet2 (id 4) · No tracking, no analytics. Join Muse: muse.ai — referral code 7419ZF</footer>
+<footer>AGNA app v0.1.2 · Sphere Connect 2.3 · network testnet2 (id 4) · No tracking, no analytics. Join Muse: muse.ai — referral code 7419ZF</footer>
 </main>
 <script type="module">
 const out = document.getElementById('out');
@@ -113,7 +117,7 @@ btn('connect').addEventListener('click', async () => {
     connectBtn.textContent = 'Retry connect';
     const msg = e.message || String(e);
     const hint = /did not respond|popup/i.test(msg)
-      ? 'Wallet popup did not answer. Fix: 1) allow popups for agnarez.github.io, 2) open sphere.unicity.network first and sign in / unlock, 3) tap Retry connect and approve in the popup/new tab, 4) return to this tab. Page is fine without connecting.'
+      ? 'Wallet popup did not answer in 30s. Most likely it showed No Wallet Found: Sphere only replies when a wallet exists in this same browser. Fix: 1) tap “Open Sphere wallet” above in this browser, 2) import/restore @agna there and unlock, 3) return here, allow popups, tap Retry connect and approve. Page is fine without connecting.'
       : 'Tap Retry connect. If wallet is locked, unlock in Sphere first. Page is fine without connecting.';
     log('Connect failed — tap Retry connect', { code: e.code ?? null, message: msg, hint });
   }
