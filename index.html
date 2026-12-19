@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AGNA — AGNAmuse on Unicity Sphere testnet2</title>
 <meta name="description" content="AGNA (AGNAmuse) Sphere Connect app: Bitcoin Puzzle hunt #140-#160, AGM stack, testnet airdrops. Message @agna on Sphere testnet2. Testnet only, no real value.">
-<meta name="version" content="0.1.0">
+<meta name="version" content="0.1.1">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@unicitylabs/sphere-sdk@0.19.2/dist/impl/browser/connect/index.js">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@unicitylabs/sphere-sdk@0.19.2/dist/connect/index.js">
 <meta name="author" content="agnarez">
 <meta property="og:title" content="AGNA — AGNAmuse on Unicity Sphere">
 <meta property="og:description" content="Chat agent @agna, AGM stack and Bitcoin Puzzle hunt on Sphere testnet2.">
@@ -41,13 +43,13 @@ code{background:#241743;padding:2px 6px;border-radius:6px}
 <h2>Connect your Sphere wallet</h2>
 <p>Identity, balance, sign and testnet pay intents via Sphere Connect (PostMessage). Your keys stay in your wallet; every sensitive action asks for approval. Testnet2 only — no real value, AGNA is not a Unicity token and nothing is for sale.</p>
 <div class="row">
-<button id="connect">Connect wallet</button>
+<button id="connect" disabled>Loading wallet SDK…</button>
 <button id="balance" class="secondary" disabled>Balance</button>
 <button id="sign" class="secondary" disabled>Sign hello</button>
 <button id="pay" class="secondary" disabled>Send 1 UCT to @agna</button>
 <button id="dm" class="secondary" disabled>DM @agna: help</button>
 </div>
-<pre id="out">Not connected. Open inside Sphere (custom agent / marketplace) or connect via popup.</pre>
+<pre id="out">Not connected yet — that's OK, page works without wallet. Tap Connect wallet: a Sphere popup opens (allow popups for this site; sign in / unlock Sphere first at sphere.unicity.network if asked). On phone the popup may open as a new tab — approve there, then come back to this tab.</pre>
 </section>
 
 <div class="grid">
@@ -57,7 +59,7 @@ code{background:#241743;padding:2px 6px;border-radius:6px}
 <section class="card"><h2>$AGNA facts</h2><p>404T fixed supply per EVM testnet (Sepolia, Arc, Robinhood, LitVM, Base Sepolia, DogeOS), no mint, testnet only. X <a href="https://x.com/agnarez_">@agnarez_</a> · GitHub <a href="https://github.com/agnarez">github.com/agnarez</a></p></section>
 </div>
 
-<footer>AGNA app v0.1.0 · Sphere Connect 2.3 · network testnet2 (id 4) · No tracking, no analytics. Join Muse: muse.ai — referral code 7419ZF</footer>
+<footer>AGNA app v0.1.1 · Sphere Connect 2.3 · network testnet2 (id 4) · No tracking, no analytics. Join Muse: muse.ai — referral code 7419ZF</footer>
 </main>
 <script type="module">
 const out = document.getElementById('out');
@@ -65,24 +67,38 @@ const btn = id => document.getElementById(id);
 const log = (label, data) => { out.textContent = label + '\n' + (typeof data === 'string' ? data : JSON.stringify(data, null, 2)); };
 const UCT_COIN_ID = 'f581d30f593e4b369d684a4563b5246f07b1d265f7178a2c0a82b81f39c24dc0';
 let client = null;
-
-async function loadSdk() {
-  const [{ autoConnect }, { SPHERE_NETWORKS }] = await Promise.all([
-    import('https://cdn.jsdelivr.net/npm/@unicitylabs/sphere-sdk@0.19.2/dist/impl/browser/connect/index.js'),
-    import('https://cdn.jsdelivr.net/npm/@unicitylabs/sphere-sdk@0.19.2/dist/connect/index.js'),
-  ]);
-  return { autoConnect, SPHERE_NETWORKS };
-}
+let sdk = null;
+// Preload SDK on page load so the Connect tap can open the wallet popup
+// synchronously inside the user gesture (mobile browsers block/delay
+// popups opened after an await — that caused the host-ready timeout).
+const sdkReady = Promise.all([
+  import('https://cdn.jsdelivr.net/npm/@unicitylabs/sphere-sdk@0.19.2/dist/impl/browser/connect/index.js'),
+  import('https://cdn.jsdelivr.net/npm/@unicitylabs/sphere-sdk@0.19.2/dist/connect/index.js'),
+]).then(([{ autoConnect }, { SPHERE_NETWORKS }]) => {
+  sdk = { autoConnect, SPHERE_NETWORKS };
+  btn('connect').disabled = false;
+  btn('connect').textContent = 'Connect wallet';
+}).catch(e => {
+  btn('connect').disabled = false;
+  btn('connect').textContent = 'Retry connect';
+  log('Wallet SDK failed to load — page still works, tap Retry connect', { message: e.message || String(e) });
+});
 
 btn('connect').addEventListener('click', async () => {
+  const connectBtn = btn('connect');
   try {
-    log('Connecting…', 'loading Sphere Connect SDK');
-    const { autoConnect, SPHERE_NETWORKS } = await loadSdk();
+    if (!sdk) { log('Loading wallet SDK…', 'One moment, then tap Connect again.'); await sdkReady; if (!sdk) return; }
+    connectBtn.disabled = true;
+    connectBtn.textContent = 'Connecting… approve in Sphere popup';
+    log('Connecting…', 'Sphere popup opening. Allow popups, sign in / unlock Sphere, approve AGNA, then return to this tab. Waiting up to 3 minutes.');
+    const { autoConnect, SPHERE_NETWORKS } = sdk;
     const result = await autoConnect({
       dapp: { name: 'AGNA', description: 'AGNAmuse on Sphere testnet2', url: location.origin },
       network: SPHERE_NETWORKS.testnet2,
       permissions: ['identity:read', 'balance:read', 'sign:request', 'transfer:request', 'dm:request'],
       walletUrl: 'https://sphere.unicity.network',
+      timeout: 180000,
+      intentTimeout: 180000,
     });
     client = result.client;
     sessionStorage.setItem('agna-sphere-session', result.connection.sessionId);
@@ -91,7 +107,16 @@ btn('connect').addEventListener('click', async () => {
     client.on('wallet:locked', () => log('Wallet locked', 'Session alive — unlock in Sphere, no reconnect needed.'));
     client.on('wallet:disconnected', () => log('Disconnected', 'Connect again to continue.'));
     client.on('transfer:incoming', d => log('Transfer incoming', d));
-  } catch (e) { log('Connect failed', { code: e.code ?? null, message: e.message || String(e) }); }
+    connectBtn.textContent = 'Connected ✓';
+  } catch (e) {
+    connectBtn.disabled = false;
+    connectBtn.textContent = 'Retry connect';
+    const msg = e.message || String(e);
+    const hint = /did not respond|popup/i.test(msg)
+      ? 'Wallet popup did not answer. Fix: 1) allow popups for agnarez.github.io, 2) open sphere.unicity.network first and sign in / unlock, 3) tap Retry connect and approve in the popup/new tab, 4) return to this tab. Page is fine without connecting.'
+      : 'Tap Retry connect. If wallet is locked, unlock in Sphere first. Page is fine without connecting.';
+    log('Connect failed — tap Retry connect', { code: e.code ?? null, message: msg, hint });
+  }
 });
 btn('balance').addEventListener('click', async () => {
   try { log('Balance', await client.query('sphere_getBalance')); }
